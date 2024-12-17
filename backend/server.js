@@ -1,42 +1,62 @@
-const express = require('express');
-const bodyParser = require('body-parser');
-const cors = require('cors');
+// server.js
+const express = require("express");
+const cors = require("cors");
+const morgan = require("morgan");
+const bodyParser = require("body-parser");
+const cookieParser = require("cookie-parser");
 
-// Importamos las rutas
-const register = require('./utils/routes/register'); // Ruta correcta si está en /utils/routes
-const login = require('./utils/routes/login');//ruta de login
+// Rutas
+const registerRoutes = require("./utils/routes/register");
+const loginRoutes = require("./utils/routes/login");
+const authRoutes = require("./utils/routes/auth");
 const categoriasRoutes = require("./utils/routes/categorias");
-const productosRoutes = require("./utils/routes/productos")
+const productosRoutes = require("./utils/routes/productos");
+const dashboardRoutes = require("./utils/routes/dashboard");
+const perfilRoutes = require("./utils/routes/perfil")
+const logoutRoutes = require("./utils/routes/logout");
+const adminMiddleware = require("./utils/middleware/admin");
+
 
 const app = express();
 const PORT = process.env.PORT || 8000;
 
-// Middleware para habilitar CORS
-app.use(cors({
-    origin: 'http://localhost:3000',  // Permite solicitudes solo desde el frontend
-    methods: ['GET', 'POST', 'PUT', 'DELETE'],
-    allowedHeaders: ['Content-Type'],  // Permite el header Content-Type
-}));
+// Configuración de CORS
+const corsOptions = {
+    origin: "http://localhost:3000", // URL del frontend
+    credentials: true, // Permitir credenciales (cookies)
+    methods: ["GET", "POST", "PUT", "DELETE"], // Métodos permitidos
+    allowedHeaders: ["Content-Type", "Authorization"], // Encabezados permitidos
+    preflightContinue: false,
+    optionsSuccessStatus: 204,
+};
 
-// Permitir solicitudes OPTIONS (solicitudes preflight)
-app.options('*', cors()); // Habilita CORS para las solicitudes OPTIONS
+app.use(cors(corsOptions));
 
-// Middleware para poder leer JSON
-app.use(bodyParser.json());
+// Otros middlewares
+app.use(morgan("dev")); // Log de solicitudes
+app.use(bodyParser.json()); // Parseo de JSON
+app.use(cookieParser()); // Parseo de cookies
 
-// Definir las rutas
-app.use('/api/users/register', register);
-app.use('/api/users/login', login);
-app.use("/api/categorias", categoriasRoutes);
+// Rutas
+app.use("/api/users/register", registerRoutes);
+app.use("/api/users/login", loginRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api/categorias", categoriasRoutes,);
 app.use("/api/productos", productosRoutes);
+app.use("/api/perfil", perfilRoutes);
+app.use("/api/logout", logoutRoutes);
+
+// Ruta para el dashboard
+app.use('/api/dashboard', adminMiddleware, dashboardRoutes,);
+
 
 // Manejo de errores global
 app.use((err, req, res, next) => {
     console.error(err.stack);
-    res.status(500).json({ error: 'Algo salió mal.' });
+    res.status(500).json({ error: "Algo salió mal." });
 });
 
-// Servidor
+// Inicialización del servidor
 app.listen(PORT, () => {
     console.log(`Servidor corriendo en el puerto ${PORT}`);
 });

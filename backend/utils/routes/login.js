@@ -1,7 +1,7 @@
 const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const db = require('../db'); // Asegúrate de importar correctamente tu conexión a la base de datos
+const db = require('../db');
 
 const router = express.Router();
 const secretKey = process.env.SECRET_KEY || "jwt-secret-key";
@@ -22,6 +22,10 @@ router.post('/', (req, res) => {
             return res.status(500).json({ error: "Error interno del servidor" });
         }
 
+        if (data.length === 0) {
+            return res.status(404).json({ error: "No existe este email" });
+        }
+
         if (data.length > 0) {
             bcrypt.compare(contraseña.toString(), data[0].contraseña, (err, response) => {
                 if (err) {
@@ -40,11 +44,11 @@ router.post('/', (req, res) => {
 
                     res.cookie("token", token, {
                         httpOnly: true,
-                        secure: false,
-                        maxAge: 3 * 60 * 60 * 1000,
+                        secure: false, // Cambia a true en producción (HTTPS)
+                        sameSite: "lax", // Ajusta según tus necesidades
                     });
 
-                    console.log("Usuario autenticado:", { id, nombre, apellido, email, rol, token });
+                    console.log("Usuario autenticado:", { id, nombre, apellido, email, rol, token, isAdmin, });
                     return res.status(200).json({ Status: "Perfecto", token, message: isAdmin ? "isAdmin" : "isUser" });
                 } else {
                     return res.status(401).json({ error: "Contraseña inválida" });
